@@ -1,0 +1,25 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.idea/
+.DS_Store
+*.egg-info/
+build/
+dist/
+.coverage
+htmlcov/
+results/
+checkpoints/
+*.pt
+# Data artifacts (corpora, training/eval logs, metrics) — never commit
+*.jsonl
+*.log
+*.pid
+*.tar.gz
+*.gz
+# Local secrets / credentials — defensive
+.env
+*.key
+*_api_key*
+secrets*

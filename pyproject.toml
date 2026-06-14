@@ -1,0 +1,24 @@
+[project]
+name = "nems"
+version = "0.1.0"
+description = "Neural-guided EML symbolic regression"
+requires-python = ">=3.11"
+dependencies = [
+    "sympy>=1.12",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "pytest-timeout>=2"]
+torch = ["torch>=2.2", "numpy>=1.26"]
+llm = ["anthropic>=0.40"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["eml*", "search*", "policy*", "benchmark*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
