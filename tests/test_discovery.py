@@ -46,7 +46,9 @@ def test_checks_and_precision_are_isolated():
         assert r["passes"][1]["dps"] == 256
         assert mp.dps == before
     assert validate(g["log"], "x", 456)["failure"]["reason"] == "mismatch"
-    assert validate(g["inv"], "x111E1EEE", 27)["failure"]["reason"] == "undefined or guard"
+    assert (
+        validate(g["inv"], "x111E1EEE", 27)["failure"]["reason"] == "undefined or guard"
+    )
     with pytest.raises(ValueError):
         validate(g["pi"], "x", 0)
 
@@ -101,3 +103,68 @@ def test_discovery_recovers_old_log_without_receiving_answer():
     best = next(p for p in found if "failure" not in validate(goal, p.word, 42))
     assert len(best.word) <= 67
     assert best.method == "refit"
+
+
+def test_persistent_rule_transfer(tmp_path):
+    from dataclasses import replace
+
+    from experiments.bounds.terms import (
+        I_PI,
+        NEG_ONE_EXT,
+        ROT,
+        div,
+        mul,
+        sub,
+    )
+    from experiments.discovery.engine import advance
+    from experiments.discovery.search import Budget
+    from experiments.discovery.store import Store
+
+    g = goals()
+
+    # Start with the two former Table 12 trees. No new replacement is supplied.
+    def original(z, w):
+        t = mul(NEG_ONE_EXT, z)
+        return div(sub(mul(ROT, sub(t, w)), mul(ROT, sub(w, w))), I_PI)
+
+    first = replace(g["sum"], source=original("x", "y"))
+    second = replace(g["squares"], source=original(mul("x", "x"), mul("y", "y")))
+    db = tmp_path / "lab.sqlite"
+    with Store(db) as lab:
+        lab.register([first, second])
+        out = advance(lab, first, seed=312)
+        assert out["k"] < 177 and out["method"] == "join"
+        assert lab.rulebook("Cinf") and not lab.rulebook("C")
+        assert lab.visits(first) == 1
+    with Store(db) as lab:
+        assert lab.best(first)["word"] == out["rpn"]
+        assert lab.visits(first) == 1 and lab.visits(second) == 0
+        # Disable new joins and mutations to isolate reuse.
+        res = advance(lab, second, seed=312, budget=Budget(pairs=0, mutations=0))
+        assert res["method"] == "reuse" and res["k"] < 233
+        assert lab.best(second)["via_rule"] is not None
+        assert lab.counts()["numeric"] == 2
+        lab.retract(lab.best(first), {"failure": {"x": "2", "y": "-1"}}, 44)
+        assert lab.rulebook("Cinf")  # second observation still supports it
+        lab.retract(lab.best(second), {"failure": {"x": "2", "y": "-1"}}, 55)
+        assert not lab.rulebook("Cinf")
+        pairs, seeds = lab.feedback(first)
+        assert (2 + 0j, -1 + 0j) in pairs and 44 in seeds
+        assert lab.best(first) is None
+        assert lab.counts()["retracted"] == 2
+        assert lab.db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+
+
+def test_rejections_do_not_become_rules(tmp_path):
+    from experiments.discovery.engine import advance
+    from experiments.discovery.store import Store
+
+    g = goals()["log"]
+    with Store(tmp_path / "lab.sqlite") as db:
+        db.register([g])
+        first = advance(db, g, seed=312)
+        assert first["checked"] > 0 and db.best(g) is None
+        assert db.feedback(g)[0] and not db.rulebook("C")
+        nxt = advance(db, g, seed=312)
+        assert first["seed"] != nxt["seed"]
+        assert db.counts()["rounds"] == 2
