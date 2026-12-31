@@ -206,3 +206,36 @@ def test_cli_resume_and_report(tmp_path, capsys):
     assert row["name"] == "sum" and row["status"] == "numeric"
     assert len(row["rpn"]) == int(row["K"]) <= 175
     assert (path / "rules.tsv").is_file() and (path / "counterexamples.tsv").is_file()
+
+
+def test_near_one_and_guard_restoration():
+    from experiments.discovery import _sem4
+
+    before = _sem4.AMAX
+    for name in ("logbase", "logbase_ext"):
+        g = goals()[name]
+        report = validate(g, g.source, 13579, holdout_only=True)
+        assert "failure" not in report and report["raised_guard"] >= 2
+        assert _sem4.AMAX == before
+
+
+def test_rewrite_with_a_variable_is_learned_and_reapplied(tmp_path):
+    from dataclasses import replace
+
+    from experiments.bounds.terms import L, X
+    from experiments.discovery.engine import advance
+    from experiments.discovery.search import Budget
+    from experiments.discovery.store import Store
+
+    original = goals()
+    # Undoing exp on real expressions does not require a fixed, named rule.
+    g, h = original["sqrt"], original["power"]
+    g = replace(g, source=g.source.replace("x", L(X("x"))))
+    h = replace(h, source=h.source.replace("y", L(X("y"))))
+    with Store(tmp_path / "rules.sqlite") as db:
+        db.register([g, h])
+        first = advance(db, g, seed=12)
+        assert first["k"] < len(g.source)
+        assert any("a" in rule.lhs for _, rule in db.rulebook("R"))
+        result = advance(db, h, seed=34, budget=Budget(pairs=0, mutations=0))
+        assert result["method"] == "reuse" and result["k"] < len(h.source)

@@ -209,7 +209,9 @@ def evaluate(word, sem, x, y, dps):
     if retry:
         old = _sem4.AMAX
         try:
-            _sem4.AMAX = mp.mpf("1e18")
+            # Near x=1 the real log-base trees divide by (log x)^2.
+            # At x=1±1e-22 a finite intermediate exponent can exceed 1e44.
+            _sem4.AMAX = mp.mpf("1e60" if sem.startswith("R") else "1e18")
             got = _sem4.value(word, sem=sem, x=x, y=y, dps=dps)
         finally:
             _sem4.AMAX = old
