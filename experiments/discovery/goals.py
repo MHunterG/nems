@@ -97,6 +97,32 @@ def extra_points(name, seed, count):
                 result.append((t, None, mp.log(t)))
             else:
                 result.append((t, None, mp.sqrt(t)))
+    if name == "complex_base":
+        # log(Log(z)/k) can become log(0) after one extra logarithm.
+        # Probe both sides of w=1 and the exact exceptional base exp(k).
+        for k in (1, 2, 3):
+            a = mp.exp(k)
+            for w in (mp.mpf(1), mp.mpf(-1), 1 + eps * mp.j):
+                result.append((a, w, mp.log(w) / k))
+    if name in ("sum", "diff", "mean", "squares", "one_minus"):
+        # A spurious real scale in a rotation can preserve the first few
+        # periods of the principal logarithm. Exercise long windings too.
+        for n in (8, 64, 1024, 3021):
+            b = mp.mpc(0, 2 * n * mp.pi + draw())
+            if name == "squares":
+                b = mp.mpc(1, n * mp.pi + draw())
+            if name == "one_minus":
+                result.append((b, None, 1 - b))
+            else:
+                a = mp.mpc(1, 0)
+                for w in (b, -b):
+                    want = {
+                        "sum": a + w,
+                        "diff": a - w,
+                        "mean": (a + w) / 2,
+                        "squares": a * a + w * w,
+                    }[name]
+                    result.append((a, w, want))
     if name in ("root_at_zero", "power_at_zero", "power_at_zero_ext"):
         for x in (mp.mpf(0), eps, mp.mpf(1), 1 + eps):
             if name == "root_at_zero":
@@ -177,9 +203,9 @@ def guides(goal, seed):
 
 
 def evaluate(word, sem, x, y, dps):
-    """Use the pinned evaluator, including the project's real-only guard retry."""
+    """Use the pinned evaluator, retrying failed evaluations with a larger guard."""
     got = _sem4.value(word, sem=sem, x=x, y=y, dps=dps)
-    retry = got is None and sem in ("R", "Rinf")
+    retry = got is None
     if retry:
         old = _sem4.AMAX
         try:

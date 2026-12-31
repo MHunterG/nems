@@ -168,3 +168,41 @@ def test_rejections_do_not_become_rules(tmp_path):
         nxt = advance(db, g, seed=312)
         assert first["seed"] != nxt["seed"]
         assert db.counts()["rounds"] == 2
+
+
+def test_long_winding_rejects_small_real_rotation():
+    from experiments.bounds.terms import ROT
+    from experiments.discovery.__main__ import DEMO
+    from experiments.discovery.goals import evaluate
+    from experiments.discovery.patterns import parse
+    from experiments.discovery.search import Budget, proposals
+
+    g = read_goals(DEMO)[0]
+    assert g.name == "sum"
+    baseline = next(
+        p.word for p in proposals(g, g.source, 312, Budget()) if len(p.word) == 175
+    )
+    assert ROT in parse(baseline)
+    wrong = baseline.replace(ROT, "111E11EEE")
+    with mp.workdps(128):
+        assert abs(evaluate(wrong, "Cinf", 1, 1j, 128)[0] - (1 + 1j)) < mp.mpf("1e-80")
+    assert validate(g, wrong, 12).get("failure")
+
+
+def test_cli_resume_and_report(tmp_path, capsys):
+    import csv
+
+    from experiments.discovery.__main__ import main
+
+    path = tmp_path / "state"
+    opts = ["--workdir", str(path), "--demo", "--target", "sum"]
+    main(["run", *opts])
+    assert "177 -> 175" in capsys.readouterr().out
+    main(["run", *opts, "--checks", "1"])
+    main(["status", *opts])
+    assert "rounds=2" in capsys.readouterr().out
+    with (path / "candidates.tsv").open() as f:
+        (row,) = list(csv.DictReader(f, delimiter="\t"))
+    assert row["name"] == "sum" and row["status"] == "numeric"
+    assert len(row["rpn"]) == int(row["K"]) <= 175
+    assert (path / "rules.tsv").is_file() and (path / "counterexamples.tsv").is_file()
