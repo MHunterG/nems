@@ -76,10 +76,13 @@ def cases(name):
             for y in r:
                 if y!=0:
                     yield x,y,x/y
-    if name == 'power':
+    if name in ('power','power_c'):
         for x in p:
             for y in r:
-                yield x,y,x**y
+                if name == 'power_c':
+                    yield acb(x),acb(y),acb(x**y)
+                else:
+                    yield x,y,x**y
     if name == 'logbase':
         for x in p:
             for y in p:

@@ -40,21 +40,26 @@ def plus_log(t, v):
     return D(t, F(L(G(t)), v))
 
 
-def square(t):
+def sum_logs(a, b):
+    """ln(a)+ln(b) for Rinf, a>=1 and b>0. b=0 gives -inf when a>1."""
+    return F(L(L(a)), X(N(b)))
+
+
+def square(t, *, extended=False):
     """All-real square construction using g(t)^2 - exp(t)*(exp(t)-2t)."""
     g = G(t)
     b = L(g)
-    twice = D(b, F(L(F(b, g)), g))
+    twice = sum_logs(g, g) if extended else D(b, F(L(F(b, g)), g))
     return D(twice, X(plus_log(t, D(b, t))))
 
 
-def product_logs(x, y):
+def product_logs(x, y, *, extended=False):
     """Logs of the four positive factors of (exp x - Gx)(exp y - Gy)."""
     gx, gy = G(x), G(y)
     bx = L(gx)
     return (
         plus_log(x, X(y)),
-        D(bx, F(L(F(bx, gx)), gy)),
+        sum_logs(gx, gy) if extended else D(bx, F(L(F(bx, gx)), gy)),
         plus_log(x, gy),
         plus_log(y, gx),
     )
@@ -70,16 +75,16 @@ def ratio(p, q, den):
     return D(F(L(L(p)), den), X(F(L(L(q)), den)))
 
 
-def real_div(x, y):
-    a, b, c, d = product_logs(x, y)
-    return ratio(positive_pair(a, b), positive_pair(c, d), square(y))
+def real_div(x, y, *, extended=False):
+    a, b, c, d = product_logs(x, y, extended=extended)
+    return ratio(positive_pair(a, b), positive_pair(c, d), square(y, extended=extended))
 
 
-def reciprocal(x):
+def reciprocal(x, *, extended=False):
     def offset(u):
         return D(X(ONE), D(ONE, u))
 
-    return ratio(offset(X(x)), offset(G(x)), square(x))
+    return ratio(offset(X(x)), offset(G(x)), square(x, extended=extended))
 
 
 def cancel_on_positive(word, *variables):
@@ -89,12 +94,27 @@ def cancel_on_positive(word, *variables):
     return word
 
 
-def power(x, y):
-    def pair(a, b):
-        return D(a, D(L(ONE), X(b)))
+def pair_minus(a, b):
+    return D(a, D(L(ONE), X(b)))
 
-    a, b, c, d = product_logs(y, L(x))
-    return cancel_on_positive(X(D(L(pair(a, b)), pair(c, d))), x)
+
+def product(x, y, *, extended=False):
+    a, b, c, d = product_logs(x, y, extended=extended)
+    return D(L(pair_minus(a, b)), pair_minus(c, d))
+
+
+def power(x, y, *, extended=False):
+    return cancel_on_positive(X(product(y, L(x), extended=extended)), x)
+
+
+def norm_ext(x, y):
+    def parts(v):
+        g = G(v)
+        return sum_logs(g, g), plus_log(v, D(L(g), v))
+
+    a, c = parts(x)
+    b, d = parts(y)
+    return D(L(pair_minus(a, b)), pair_minus(c, d))
 
 
 # Fixed scalar witnesses in Table 10 of the reference.
@@ -129,10 +149,22 @@ def div(a, b):
     return X(D(L(F(ONE, b)), F(ONE, a)))
 
 
+# Q=e-exp(e)<0. Im(SHIFT)=-pi and Log(NORMALIZER)=-SHIFT.
+SHIFT = F(ONE, F(ONE, X(X(X(ONE)))))
+NORMALIZER = D(D(L(ONE), X(ONE)), ONE)  # Q / exp(e)
+
+
+def shifted(z):
+    return F(L(SHIFT), z)
+
+
+def undo_shift(v):
+    return F(exponent_arg(mul(MINUS_ONE, v)), NORMALIZER)
+
+
 def principal_log(z):
-    """Strict C, excluding z=0. u has imaginary part in [-2*pi,0)."""
-    u = F(L(MINUS_I_PI), z)
-    return F(mul(MINUS_ONE, u)[:-2], MINUS_ONE)
+    """Strict C, excluding z=0. The shifted logarithm never vanishes."""
+    return undo_shift(shifted(z))
 
 
 def sub(u, v):
@@ -147,9 +179,8 @@ def rotate(z, w, op):
     return div(sub(a, b), {"diff": ROT, "sum": I_PI, "mean": TWO_I_PI}[op])
 
 
-# Boundary-inclusive witnesses. C here is STRICT complex arithmetic.
-# The strict +i*pi term uses the same winding as TWO_I_PI.
-I_PI_STRICT = "11111E1E1EEEE11111111E1E1EEEE1E1E1EEE1EE11E1EEE"
+# Table 10, strict C. Only the argument of the outer exponential is needed.
+NEG_HALF = "1111111EEE1EE11E1EEE11E1E1EEE1E"
 
 
 def exponent_arg(word):
@@ -159,15 +190,16 @@ def exponent_arg(word):
     return word[:-2]
 
 
+def decode(signal):
+    """Map -i*pi to 0 and -3*i*pi to 1 without taking Log(0)."""
+    return D(exponent_arg(NEG_HALF), div(signal, TWO_I_PI))
+
+
 def zero_flag(x):
-    """1 at zero and 0 on the positive real axis, with no infinities."""
-
-    def scale(c):
-        return X(D(L(L(c)), x))
-
-    u = scale(I_PI_STRICT)
-    sign_half = div(L(X(u)), scale(TWO_I_PI))
-    return D(exponent_arg(div(ONE, TWO)), sign_half)
+    """On x>=0 the lower boundary -pi occurs only when x=0."""
+    arg = D(L(L(SHIFT)), x)
+    signal = F(L(F(arg, MINUS_ONE)), X(X(arg)))
+    return decode(signal)
 
 
 def guarded(x):
@@ -177,78 +209,79 @@ def guarded(x):
 
 def closed_root(x):
     delta, z = guarded(x)
-    c = MINUS_I_PI
-    u = F(L(c), z)
-    argument = D(exponent_arg(div(c, TWO)), div(u, TWO))
+    argument = D(exponent_arg(div(SHIFT, TWO)), div(shifted(z), TWO))
     return D(argument, delta)
+
+
+def complex_power_arg(x, y):
+    u = shifted(x)
+    v = D(L(SHIFT), y)
+    # u*v - SHIFT*(u-y) = y*ln(x). Each factor has nonzero imaginary part.
+    return D(exponent_arg(mul(u, v)), mul(SHIFT, D(L(u), y)))
 
 
 def closed_power(x, y):
     delta, z = guarded(x)
-    c = MINUS_I_PI
-    u = F(L(c), z)
-    v = D(L(c), y)
-    # u*v - c*(u-y) = y*ln(z). Every factor has nonzero imaginary part.
-    argument = D(exponent_arg(mul(u, v)), mul(c, D(L(u), y)))
-    return D(argument, delta)
+    return D(complex_power_arg(z, y), delta)
+
+
+def extended_magnitude(x, y, t):
+    """|x-y| from one copy of (x-y)^2, with exp(t) >= |x-y|."""
+    g = G(y)
+    a = plus_log(x, X(g))
+    b = plus_log(x, X(plus_log(x, X(D(L(g), y)))))
+    d2 = D(sum_logs(a, a), X(plus_log(y, b)))
+    return X(D(F(L(t), TWO), X(log_half(F(t, d2)))))
 
 
 def extended_power(x, y):
-    """Rinf only. r=max(x,y)>0 and m=r-y>=0 on the requested domain."""
-    magnitude = real_root(square(D(L(x), y)))
+    """Rinf. r=max(x,y)>0, m=r-y>=0. Only three occurrences of the maximum."""
+    g = G(y)
+    t = plus_log(x, g)
+    magnitude = extended_magnitude(x, y, t)
     twice_max = plus_log(x, X(plus_log(y, X(magnitude))))
     log_r = log_half(twice_max)
     r = X(log_r)
     m = D(log_r, y)
-
-    def reciprocal_nonnegative(t):
-        return X(N(t))
-
-    def scaled(t, b):
-        return F(L(L(F(t, t))), reciprocal_nonnegative(b))
-
-    # exp(scaled(r,m)) - m*exp(r) = -m*ln(r), including m=0.
-    correction = D(scaled(r, m), X(F(log_r, reciprocal_nonnegative(m))))
-    return X(D(plus_log(x, r), D(scaled(x, r), correction)))
-
-
-NEG_TWO = "1111111EEE1EE11EEE1EE11E1EE"
+    # y*exp(t) - r*(exp(t)-ln x) + m*(exp(t)-ln r) = y*ln x for x>0.
+    correction = D(sum_logs(F(t, r), m), X(F(L(t), X(N(g)))))
+    return X(D(plus_log(y, X(t)), D(sum_logs(F(t, x), r), correction)))
 
 
 def strict_inverse(t):
-    # TableChecks.invC, from the author's finite-complex reciprocal.
-    shift = F(ONE, F(ONE, X(X(X(ONE)))))
-    return X(D(L(F(L(shift), t)), shift))
+    return X(D(L(shifted(t)), SHIFT))
 
 
 def shield(t):
-    # The imaginary part of -i*pi - Log(t) is strictly negative.
     return F(L(MINUS_I_PI), t)
 
 
-def ray(t):
-    """+1 on the negative real ray and -1 elsewhere (t is nonzero)."""
-    return X(sub(div(shield(t), TWO), div(shield(strict_inverse(t)), NEG_TWO)))
+def cut_signal(t, inv):
+    """c - Log(t) - Log(1/t), where c=-i*pi. Returns c or 3c."""
+    return F(L(shield(t)), inv)
+
+
+def one_signal(w):
+    # exp(c-Log(w)) is -1/w. The first sign is positive only for real w>0.
+    first = cut_signal(mul(MINUS_ONE, w), X(shield(w)))
+    sign = D(exponent_arg(div(first, MINUS_I_PI)), TWO)
+    # c*(c-Log w) lies on the negative real ray iff |w|=1.
+    joint = mul(sign, mul(MINUS_I_PI, shield(w)))
+    return cut_signal(joint, strict_inverse(joint))
 
 
 def sign_at_one(w):
-    positive_ray = ray(mul(MINUS_ONE, w))
-    unit_circle = ray(mul(MINUS_I_PI, shield(w)))
-    return ray(sub(positive_ray, sub(ONE, unit_circle)))
+    return sub(TWO, div(one_signal(w), MINUS_I_PI))
 
 
 def complex_base(z, w):
     """Log(w)/Log(z) in strict C. z != 0,1 and w != 0, including w=1."""
-    sign = sign_at_one(w)
-    delta = D(exponent_arg(div(ONE, TWO)), div(sign, TWO))
-    half = div(principal_log(z), TWO)
-    quarter = div(half, TWO)
-    piece = sub(quarter, mul(sign, quarter))
-    offset = sub(div(MINUS_I_PI, NEG_TWO), piece)
-    numerator = sub(div(shield(w), NEG_TWO), offset)
-    # Both arguments are now nonzero. The shifted quotient avoids any
-    # exceptional nonzero denominator, even when half = exp(e).
-    return D(sub(shield(half), shield(numerator)), delta)
+    delta = decode(one_signal(w))
+    log_z = principal_log(z)
+    half = div(log_z, TWO)
+    addend = sub(half, mul(sign_at_one(w), half))
+    numerator = undo_shift(sub(shifted(w), addend))
+    return D(sub(shifted(log_z), shifted(numerator)), delta)
 
 
 @dataclass(frozen=True)
@@ -331,6 +364,39 @@ def witnesses():
         ),
         *pi_witnesses(),
         *pi_witnesses(extended=True),
+        Witness("power_c", 11, "C", "x>0, y real", 193, X(complex_power_arg(x, y))),
+        Witness("square_ext", 11, "Rinf", "x real", 79, square(x, extended=True)),
+        Witness(
+            "inverse_ext",
+            11,
+            "Rinf",
+            "x real, nonzero",
+            273,
+            reciprocal(x, extended=True),
+        ),
+        Witness(
+            "divide_ext",
+            11,
+            "Rinf",
+            "x,y real, y!=0",
+            867,
+            real_div(x, y, extended=True),
+        ),
+        Witness(
+            "multiply_ext", 11, "Rinf", "x,y real", 143, product(x, y, extended=True)
+        ),
+        Witness(
+            "logbase_ext",
+            11,
+            "Rinf",
+            "x,y>0, x!=1",
+            1599,
+            cancel_on_positive(real_div(L(y), L(x), extended=True), x, y),
+        ),
+        Witness(
+            "power_ext", 11, "Rinf", "x>0, y real", 193, power(x, y, extended=True)
+        ),
+        Witness("norm_ext", 11, "Rinf", "x,y real", 187, norm_ext(x, y)),
     ]
 
 

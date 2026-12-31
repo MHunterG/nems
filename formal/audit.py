@@ -66,7 +66,12 @@ CLAIMS = {
         "((u^2 + v^2 : ℝ) : ℂ)",
     ),
     "log": Claim(
-        "logTerm", "log79", "C", "z complex, nonzero", "ρ 0 ≠ 0 → ", "Complex.log (ρ 0)"
+        "Shift.logTree",
+        "Shift.log67",
+        "C",
+        "z complex, nonzero",
+        "ρ 0 ≠ 0 → ",
+        "Complex.log (ρ 0)",
     ),
     "one_minus": Claim(
         "oneMinusTerm", "oneMinus41", "Cinf", "z complex", "", "1 - ρ 0"
@@ -83,32 +88,32 @@ CLAIMS = {
         "(ρ 0)^2 + (ρ 1)^2",
     ),
     "root_at_zero": Claim(
-        "Zero.sqrtTermC",
-        "Zero.root489",
+        "Cut.closedRoot",
+        "Cut.root441",
         "C",
         "x>=0",
         "∀ u : ℝ, 0 ≤ u → ρ 0 = (u : ℂ) → ",
         "(Real.sqrt u : ℂ)",
     ),
     "power_at_zero": Claim(
-        "Zero.powerTermC",
-        "Zero.power715",
+        "Cut.closedPower",
+        "Cut.power631",
         "C",
         "x>0 or x=0<y",
         "∀ u v : ℝ, ρ 0 = (u : ℂ) → ρ 1 = (v : ℂ) → (0 < u ∨ u = 0 ∧ 0 < v) → ",
         "((u^v : ℝ) : ℂ)",
     ),
     "power_at_zero_ext": Claim(
-        "Ext.power0",
-        "Ext.power5739",
+        "MaxPower.result",
+        "MaxPower.power1169",
         "Rinf",
         "x>0 or x=0<y",
         "(0 < ρ 0 ∨ ρ 0 = 0 ∧ 0 < ρ 1) → ",
         "(ρ 0 ^ ρ 1 : ℝ)",
     ),
     "complex_base": Claim(
-        "Base.result",
-        "Base.changeBase3355",
+        "Change.result",
+        "Change.base1687",
         "C",
         "z,w complex, z!=0,1 and w!=0",
         "ρ 0 ≠ 0 → ρ 0 ≠ 1 → ρ 1 ≠ 0 → ",
@@ -165,6 +170,65 @@ CLAIMS = {
         "const",
         "",
         "Real.exp Real.pi",
+    ),
+    "power_c": Claim(
+        "EML.E (Shift.powerArg x)",
+        "Shift.power113",
+        "C",
+        "x>0, y real",
+        "∀ u v : ℝ, ρ 0 = (u : ℂ) → ρ 1 = (v : ℂ) → 0 < u → ",
+        "((u^v : ℝ) : ℂ)",
+    ),
+    "square_ext": Claim(
+        "Nonneg.sq (plain x)", "Nonneg.square73", "Rinf", "x real", "", "(ρ 0)^2"
+    ),
+    "inverse_ext": Claim(
+        "Nonneg.inv",
+        "Nonneg.inv205",
+        "Rinf",
+        "x real, nonzero",
+        "ρ 0 ≠ 0 → ",
+        "1 / ρ 0",
+    ),
+    "divide_ext": Claim(
+        "Nonneg.quot (plain x) (plain y)",
+        "Nonneg.div313",
+        "Rinf",
+        "x,y real, y!=0",
+        "ρ 1 ≠ 0 → ",
+        "ρ 0 / ρ 1",
+    ),
+    "multiply_ext": Claim(
+        "Nonneg.product (plain x) (plain y)",
+        "Nonneg.mul137",
+        "Rinf",
+        "x,y real",
+        "",
+        "ρ 0 * ρ 1",
+    ),
+    "logbase_ext": Claim(
+        "Nonneg.quot (logged y) (logged x)",
+        "Nonneg.log397",
+        "Rinf",
+        "x,y>0, x!=1",
+        "0 < ρ 0 → ρ 0 ≠ 1 → 0 < ρ 1 → ",
+        "Real.logb (ρ 0) (ρ 1)",
+    ),
+    "power_ext": Claim(
+        "EML.E (Nonneg.product (plain y) (logged x))",
+        "Nonneg.power155",
+        "Rinf",
+        "x>0, y real",
+        "0 < ρ 0 → ",
+        "(ρ 0 ^ ρ 1 : ℝ)",
+    ),
+    "norm_ext": Claim(
+        "Nonneg.sumOfSquares (plain x) (plain y)",
+        "Nonneg.norm175",
+        "Rinf",
+        "x,y real",
+        "",
+        "(ρ 0)^2 + (ρ 1)^2",
     ),
 }
 
@@ -225,8 +289,8 @@ def checks(tsv):
             "witness names or order do not agree with CLAIMS in formal/audit.py"
         )
     lines = [
-        "import NemsBase",
-        "import NemsExtended",
+        "import NemsChange",
+        "import NemsMax",
         "import NemsPi",
         "import NemsPiReal",
         "",

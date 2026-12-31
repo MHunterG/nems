@@ -25,6 +25,17 @@ def points(name):
             "exp_pi": mp.exp(mp.pi),
         }[const]
         return [(None, None, target)]
+    if name in ("power_c", "power_ext"):
+        return points("power")
+    if name in ("inverse_ext", "divide_ext", "logbase_ext", "norm_ext"):
+        return points(
+            {
+                "inverse_ext": "inv",
+                "divide_ext": "divide",
+                "logbase_ext": "logbase",
+                "norm_ext": "norm2",
+            }[name]
+        )
     positive = [
         mp.mpf(v)
         for v in ["0.000001", "0.0625", "0.5", "0.99999", "1", "1.00001", "2", "4"]
@@ -93,6 +104,10 @@ def points(name):
             (x, None, mp.sqrt(x))
             for x in positive + ([mp.mpf(0)] if name == "sqrt_zero" else [])
         ]
+    if name == "square_ext":
+        return [(x, None, x * x) for x in real]
+    if name == "multiply_ext":
+        return [(x, y, x * y) for x in real for y in real]
     if name == "inv":
         return [(x, None, 1 / x) for x in real if x]
     if name == "divide":

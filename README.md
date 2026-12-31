@@ -21,17 +21,17 @@ complex arithmetic and 89 with formal infinities. Together with −π, ln π
 and exp π they improve eight upper bounds in Table 10. The two exclusions
 for real π take Schanuel's bound as an explicit hypothesis in this build.
 
-[Zero-inclusive witnesses and complex change of base](experiments/bounds/ZERO.md)
-give a 3,355-node strict complex tree for Log(w)/Log(z) on z ≠ 0,1 and w ≠ 0.
-The real-input square root and power including zero take 489 and 715
-nodes in strict complex arithmetic. The extended-real power takes 5,739.
+[Zero-inclusive witnesses and complex change of base](experiments/bounds/REDUCTIONS.md)
+give a 1,687-node strict complex tree for Log(w)/Log(z) on z ≠ 0,1 and w ≠ 0.
+The real-input square root and power including zero take 441 and 631
+nodes in strict complex arithmetic. The extended-real power takes 1,169.
 
 [The first 15 results](experiments/bounds/README.md) cover division,
 real powers, roots and other operations in Tables 11–12. Across all
-[27 rows](experiments/bounds/witnesses.tsv) we obtained 26 shorter upper
+[35 rows](experiments/bounds/witnesses.tsv) we obtained 34 shorter upper
 bounds and one existence result. The [Lean certificates](formal/README.md)
 check the identities, domains and expanded lengths. Run `make lean-full`
-to replay the proofs with Nanoda.
+to replay the proofs with Nanoda. The [substitution search](experiments/bounds/REDUCTIONS.md#автоматический-поиск) tests two families of rewrites on older trees.
 
 The [search experiments](experiments/dense_k/V82.md) now support two inputs
 and test expression lengths through K=45.

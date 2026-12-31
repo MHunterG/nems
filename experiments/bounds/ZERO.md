@@ -1,5 +1,7 @@
 # Строгий комплексный логарифм и формулы, включающие ноль
 
+Здесь описаны [исходные деревья](https://github.com/MHunterG/nems/blob/5fa7b3be1fb82118e36026589622504c6742dea7/experiments/bounds/witnesses.tsv#L17-L20). Все четыре результата с тех пор [улучшены](REDUCTIONS.md).
+
 Сравнение с [таблицами 11 и 12, версия v3](https://arxiv.org/html/2603.21852v3) и [bounds.tsv автора](https://github.com/VA00/SymbolicRegressionPackage/blob/c3d890ee844146b48bf951261ac5a3fc8a51bfae/EML_toolkit/EML_RPN_complexity/bounds.tsv). Критерий K считает все листья и операции после раскрытия каждой копии поддерева. Новые строки лежат в конце [witnesses.tsv](witnesses.tsv). Они получены алгебраически, без обучения нейросети.
 
 | Функция | Область | Арифметика | K в v3 | Новая верхняя граница | Доказательство |
