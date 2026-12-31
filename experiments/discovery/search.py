@@ -326,7 +326,12 @@ def mutate(pool, parts, source, budget, rng):
 def proposals(goal, source, seed, budget, rules=(), library=(), feedback=()):
     """Yield ranked, deduplicated local hypotheses for independent validation."""
     rng = random.Random(seed)
-    pool = Pool(goal.sem, guides(goal, seed) + list(feedback))
+    # Keep extreme cases in the high-precision validator. A single overflow
+    # in the fast filter would otherwise disable matching even on good probes.
+    usable = [
+        pair for pair in feedback if Pool(goal.sem, [pair]).evaluate(source) is not None
+    ]
+    pool = Pool(goal.sem, guides(goal, seed) + usable)
     parts = parse(source)
     target = pool.evaluate(source, remember=True)
     found = {}

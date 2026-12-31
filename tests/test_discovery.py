@@ -239,3 +239,30 @@ def test_rewrite_with_a_variable_is_learned_and_reapplied(tmp_path):
         assert any("a" in rule.lhs for _, rule in db.rulebook("R"))
         result = advance(db, h, seed=34, budget=Budget(pairs=0, mutations=0))
         assert result["method"] == "reuse" and result["k"] < len(h.source)
+
+
+@pytest.mark.parametrize("name", ["sum", "diff", "squares"])
+def test_winding_error_hidden_on_small_inputs(name):
+    from experiments.bounds.terms import ROT
+    from experiments.discovery.goals import evaluate
+
+    g = goals()[name]
+    almost_imaginary = "1111E1E1EE11E1E1EEE"
+    wrong = g.source.replace(ROT, almost_imaginary)
+    assert len(wrong) == len(g.source) - 6
+    with mp.workdps(128):
+        assert abs(
+            evaluate(wrong, g.sem, 1, 80 + 80j, 128)[0]
+            - evaluate(g.source, g.sem, 1, 80 + 80j, 128)[0]
+        ) < mp.mpf("1e-80")
+    assert validate(g, wrong, 42, holdout_only=True)["failure"]["reason"] == "mismatch"
+    assert "failure" not in validate(g, g.source, 42, holdout_only=True)
+
+
+def test_large_counterexample_does_not_disable_search():
+    from experiments.discovery.__main__ import DEMO
+    from experiments.discovery.search import Budget, proposals
+
+    g = read_goals(DEMO)[0]
+    found = proposals(g, g.source, 312, Budget(), feedback=[(1, 20_000_000j)])
+    assert any(len(p.word) == 175 for p in found)

@@ -107,10 +107,19 @@ def extra_points(name, seed, count):
     if name in ("sum", "diff", "mean", "squares", "one_minus"):
         # A spurious real scale in a rotation can preserve the first few
         # periods of the principal logarithm. Exercise long windings too.
+        # A near-imaginary multiplier can hide errors for millions of turns.
+        # For squares choose equal components so w² remains purely imaginary.
+        probes = (
+            [mp.mpc(4000, 4000), mp.mpc(10**6, 10**6)]
+            if name == "squares"
+            else [mp.mpc(0, 20_000_000), mp.mpc(0, 2 * 10**12)]
+        )
         for n in (8, 64, 1024, 3021):
-            b = mp.mpc(0, 2 * n * mp.pi + draw())
             if name == "squares":
-                b = mp.mpc(1, n * mp.pi + draw())
+                probes.append(mp.mpc(1, n * mp.pi + draw()))
+            else:
+                probes.append(mp.mpc(0, 2 * n * mp.pi + draw()))
+        for b in probes:
             if name == "one_minus":
                 result.append((b, None, 1 - b))
             else:
