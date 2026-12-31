@@ -46,7 +46,7 @@ def test_checks_and_precision_are_isolated():
         assert r["passes"][1]["dps"] == 256
         assert mp.dps == before
     assert validate(g["log"], "x", 456)["failure"]["reason"] == "mismatch"
-    assert validate(g["inv"], "1xE", 27)["failure"]["reason"] == "undefined or guard"
+    assert validate(g["inv"], "x111E1EEE", 27)["failure"]["reason"] == "undefined or guard"
     with pytest.raises(ValueError):
         validate(g["pi"], "x", 0)
 
@@ -67,3 +67,37 @@ def test_repeated_holes_and_generalization():
 def test_malformed_words(word):
     with pytest.raises(ValueError):
         parse(word)
+
+
+def test_inverse_probe_finds_isolated_singularity():
+    from experiments.bounds.terms import MINUS_ONE, ONE, F, L, X, mul
+    from experiments.discovery.goals import singular_points
+
+    # This candidate implements log(x) except at x=exp(e-1), where it takes log(0).
+    offset = F(ONE, X(ONE))
+    shift = F(L(offset), "x")
+    candidate = F(mul(MINUS_ONE, shift)[:-2], X(F(L(ONE), X(X(ONE)))))
+    g = goals()["log"]
+    with mp.workdps(128):
+        assert any(
+            mp.almosteq(x, mp.exp(mp.e - 1))
+            for x, _, _ in singular_points(g, candidate, 128)
+        )
+    assert validate(g, candidate, 123)["failure"]["inverse_probe"]
+    assert "failure" not in validate(g, g.source, 123)
+
+
+def test_discovery_recovers_old_log_without_receiving_answer():
+    from dataclasses import replace
+
+    from experiments.bounds.terms import MINUS_ONE, F, mul, shield
+    from experiments.discovery.search import Budget, proposals
+
+    old = F(mul(MINUS_ONE, shield("x"))[:-2], MINUS_ONE)
+    goal = replace(goals()["log"], source=old)
+    found = proposals(goal, old, 312, Budget())
+    assert len({p.word for p in found}) == len(found)
+    assert all(len(p.word) < len(old) for p in found)
+    best = next(p for p in found if "failure" not in validate(goal, p.word, 42))
+    assert len(best.word) <= 67
+    assert best.method == "refit"

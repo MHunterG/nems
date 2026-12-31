@@ -190,6 +190,67 @@ def evaluate(word, sem, x, y, dps):
     return got, retry
 
 
+def _on_axis(z):
+    """Use the principal value on a cut reached by an exact exponential."""
+    eps = mp.sqrt(mp.eps) * max(1, abs(z))
+    return mp.mpc(
+        0 if abs(z.real) < eps else z.real, 0 if abs(z.imag) < eps else z.imag
+    )
+
+
+def singular_points(goal, word, dps):
+    """Invert F(c,x)=0 and F(c,exp(x))=0 for constant c.
+
+    A real shift can introduce a log singularity at one isolated input.
+    Test that point even if no random input could hit it.
+    """
+    if goal.sem not in ("C", "R") or goal.domain == "const":
+        return []
+    probes = []
+    seen = set()
+    for pair in parse(word).values():
+        if not pair:
+            continue
+        left, right = pair
+        if right not in ("x", "y", "x1E", "y1E") or set(left) & set("xy"):
+            continue
+        value, _ = evaluate(left, goal.sem, None, None, dps)
+        if value is None or not mp.isfinite(value) or abs(value.real) > 60:
+            continue
+        u = _on_axis(mp.exp(value))
+        if abs(u) > 32:
+            continue
+        root = _on_axis(mp.exp(u) if len(right) == 1 else u)
+        if (right[0], root) in seen:
+            continue
+        seen.add((right[0], root))
+        x, y = (root, mp.mpf("0.5")) if right[0] == "x" else (mp.mpf("1.5"), root)
+        n = goal.name
+        if n == "log":
+            if x:
+                probes.append((x, None, mp.log(x)))
+        elif n == "complex_base":
+            if x and x != 1 and y:
+                probes.append((x, y, mp.log(y) / mp.log(x)))
+        elif not root.imag and abs(root.real) < 64:
+            x, y = x.real, y.real
+            if n in ("root_at_zero", "sqrt") and (
+                x > 0 or (n == "root_at_zero" and x == 0)
+            ):
+                probes.append((x, None, mp.sqrt(x)))
+            elif n in ("power", "power_c", "power_at_zero") and (
+                x > 0 or (n == "power_at_zero" and x == 0 and y > 0)
+            ):
+                probes.append((x, y, x**y))
+            elif n == "inv" and x:
+                probes.append((x, None, 1 / x))
+            elif n == "divide" and y:
+                probes.append((x, y, x / y))
+            elif n == "logbase" and x > 0 and x != 1 and y > 0:
+                probes.append((x, y, mp.log(y) / mp.log(x)))
+    return probes
+
+
 def validate(goal, word, seed, *, previous_seeds=(), holdout_only=False):
     """Rebuild the mathematical targets at each dps. Never compare to a fitted tree."""
     parse(word)
@@ -208,9 +269,11 @@ def validate(goal, word, seed, *, previous_seeds=(), holdout_only=False):
             )
             for s in dict.fromkeys([seed, *previous_seeds]):
                 samples.extend(extra_points(goal.name, s, 8))
+            boundary = singular_points(goal, word, dps)
+            samples = boundary + samples
             if not samples:
                 raise ValueError("empty validation set")
-            for x, y, target in samples:
+            for idx, (x, y, target) in enumerate(samples):
                 got, retry = evaluate(word, goal.sem, x, y, dps)
                 report["checks"] += 1
                 report["raised_guard"] += int(retry)
@@ -219,6 +282,7 @@ def validate(goal, word, seed, *, previous_seeds=(), holdout_only=False):
                 if not mp.isfinite(err) or err > mp.mpf(10) ** (-dps // 2 + 10):
                     report["failure"] = {
                         "dps": dps,
+                        "inverse_probe": idx < len(boundary),
                         "x": fmt(x),
                         "y": fmt(y),
                         "expected": fmt(target),
