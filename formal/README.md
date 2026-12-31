@@ -36,14 +36,14 @@ Each row has two exported claims. The first covers the target identity with its 
 
 - [NemsReal.lean](NemsReal.lean) defines the trees and a pair of explicit representatives for a value and its exponential. This is how the simplification of exp(ln x) is justified on a positive domain. Its six final theorems use evalR and evalE.
 - [NemsComplex.lean](NemsComplex.lean) proves the strict principal logarithm and the two extended square roots. The power with exponent 1/2 is Mathlib's principal complex power.
-- [NemsRotate.lean](NemsRotate.lean) proves the safe substitution at an exponential node, the branch bounds for the 45-node imaginary constant and the six remaining identities.
+- [NemsRotate.lean](NemsRotate.lean) proves the safe substitution at an exponential node, the branch bounds for the 45-node imaginary constant, and the shorter 175- and 231-node trees for complex addition and the sum of squares.
 - [NemsZero.lean](NemsZero.lean) proves the zero indicator and strict complex square root and power on real inputs including zero.
 - [NemsExtended.lean](NemsExtended.lean) proves the extended real power using max and a nonnegative correction.
 - [NemsBase.lean](NemsBase.lean) proves strict complex change of base, including w=1. See [derivation](../experiments/bounds/ZERO.md).
 - [NemsPi.lean](NemsPi.lean) proves eight [Table 10 improvements](../experiments/pi/README.md) using the shift 2e − iπ.
 - [NemsPiReal.lean](NemsPiReal.lean) proves that the Schanuel bound implies the exclusion of π from closed strict and extended real terms. It does not import a proof of the bound.
 - [NemsShift.lean](NemsShift.lean) proves the 67-node principal logarithm and the power construction with finite complex arithmetic.
-- [NemsCut.lean](NemsCut.lean) and [NemsChange.lean](NemsChange.lean) prove the cut indicators and the shorter boundary and change-of-base formulas.
+- [NemsCut.lean](NemsCut.lean) and [NemsChange.lean](NemsChange.lean) prove the cut indicators and the boundary formulas and the 1,623-node change of base. The last three [search discoveries](../experiments/discovery/README.md) have separate proofs here and in NemsRotate.
 - [NemsNonneg.lean](NemsNonneg.lean) proves the extended real product, quotient, square and related formulas. [NemsMax.lean](NemsMax.lean) handles powers with a zero base. See [derivations and search](../experiments/bounds/REDUCTIONS.md).
 - [Nems.lean](Nems.lean) checks each submitted term and its expanded length by kernel reduction. Regenerate it from the repository root with `make lean-sync`.
 

@@ -16,13 +16,25 @@ plateaus, and why. It is a research log as much as a tool — see
 
 ## Headline results
 
+[Automated EML discovery](experiments/discovery/README.md) searches for
+cheaper subtrees, learns reusable patterns and tests them against fresh inputs.
+It reduced the lengths of complex addition (177 → 175), the sum of two squares
+(233 → 231) and change of base (1,687 → 1,623). The three proofs were
+written separately and checked in Lean. From the repository root with mpmath
+installed, replay the [three starting trees](experiments/discovery/demo.tsv).
+
+```sh
+python3 -m experiments.discovery run --demo
+python3 -m experiments.discovery audit --demo
+```
+
 [Exact EML trees for π](experiments/pi/README.md) use 93 nodes in strict
 complex arithmetic and 89 with formal infinities. Together with −π, ln π
 and exp π they improve eight upper bounds in Table 10. The two exclusions
 for real π take Schanuel's bound as an explicit hypothesis in this build.
 
 [Zero-inclusive witnesses and complex change of base](experiments/bounds/REDUCTIONS.md)
-give a 1,687-node strict complex tree for Log(w)/Log(z) on z ≠ 0,1 and w ≠ 0.
+give a 1,623-node strict complex tree for Log(w)/Log(z) on z ≠ 0,1 and w ≠ 0.
 The real-input square root and power including zero take 441 and 631
 nodes in strict complex arithmetic. The extended-real power takes 1,169.
 

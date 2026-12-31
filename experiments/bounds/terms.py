@@ -176,7 +176,12 @@ def rotate(z, w, op):
     """Make the troublesome multiple of 2*pi*i real before subtraction."""
     b = mul(ROT, sub(w, w))
     a = mul(ROT, sub(z if op == "diff" else mul(NEG_ONE_EXT, z), w))
-    return div(sub(a, b), {"diff": ROT, "sum": I_PI, "mean": TWO_I_PI}[op])
+    numerator = sub(a, b)
+    if op == "sum":
+        # F(1,i*pi) = F(L(F(1,-i*pi)), -1), including the exact cut.
+        divisor = F(L(F(ONE, ROT)), NEG_ONE_EXT)
+        return X(D(L(divisor), F(ONE, numerator)))
+    return div(numerator, {"diff": ROT, "mean": TWO_I_PI}[op])
 
 
 # Table 10, strict C. Only the argument of the outer exponential is needed.
@@ -264,7 +269,8 @@ def cut_signal(t, inv):
 def one_signal(w):
     # exp(c-Log(w)) is -1/w. The first sign is positive only for real w>0.
     first = cut_signal(mul(MINUS_ONE, w), X(shield(w)))
-    sign = D(exponent_arg(div(first, MINUS_I_PI)), TWO)
+    # The ratio is either 1 or 3. Subtracting e keeps the sign.
+    sign = D(exponent_arg(div(first, MINUS_I_PI)), X(ONE))
     # c*(c-Log w) lies on the negative real ray iff |w|=1.
     joint = mul(sign, mul(MINUS_I_PI, shield(w)))
     return cut_signal(joint, strict_inverse(joint))

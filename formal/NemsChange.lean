@@ -9,7 +9,9 @@ variable {ρ : Fin 2 → ℂ} {s t : T} {a b : ℂ}
 
 def testCut (s t : T) := eml (L (guard s)) t
 def first := testCut (prodX negOne y) (E (guard y))
-def firstSign := F1b (S (eml one negPi) (eml one first)) two
+-- The detector depends only on the sign. Subtracting e rather than the
+-- 19-node 2 saves 16 nodes at each of the four occurrences.
+def firstSign := F1b (S (eml one negPi) (eml one first)) const_e
 def jointTree := prodX firstSign (prodX negPi (guard y))
 def detector := testCut jointTree (invC jointTree)
 def signTree := S two (divX detector negPi)
@@ -20,7 +22,8 @@ def result := F1b (S (Shift.guard Shift.logTree) (Shift.guard top)) (decode dete
 
 noncomputable section
 def bit (a : ℂ) : ℝ := if a.arg = Real.pi then 1 else 0
-def jointValue (a : ℂ) := onCut (-a) * (c * (c-log a))
+def weight (a : ℂ) : ℝ := if (-a).arg = Real.pi then 3 - Real.exp 1 else 1 - Real.exp 1
+def jointValue (a : ℂ) := (weight a : ℂ) * (c * (c-log a))
 
 lemma cutValue (hs : eval s ρ = some a) (ht : eval t ρ = some a⁻¹) (ha : a ≠ 0) :
     eval (testCut s t) ρ = some (signal (bit a)) := by
@@ -45,7 +48,7 @@ lemma scaledSign (hs : eval s ρ = some (signal (bit a))) :
   unfold signal bit onCut c
   split_ifs <;> push_cast <;> ring
 
-lemma firstValue (hw : ρ 1 ≠ 0) : eval firstSign ρ = some (onCut (-(ρ 1))) := by
+lemma firstValue (hw : ρ 1 ≠ 0) : eval firstSign ρ = some (weight (ρ 1) : ℂ) := by
   have hm := signedMul evalNegOne (eval_var (a := ρ) 1) (Or.inr rfl) hw
   rw [neg_one_mul] at hm
   have ht : eval (E (guard y)) ρ = some (-(ρ 1))⁻¹ := by
@@ -54,8 +57,9 @@ lemma firstValue (hw : ρ 1 ≠ 0) : eval firstSign ρ = some (onCut (-(ρ 1))) 
     simp [div_eq_mul_inv]
   have h := scaledSign (cutValue hm ht (neg_ne_zero.mpr hw))
   change eval (E (S (eml one negPi) (eml one first))) ρ = _ at h
-  refine eval_congr (takeS h strictTwo (by simp [Real.pi_pos]) (by simp [Real.pi_pos.le])) ?_
-  ring
+  refine eval_congr (rawReal h eval_const_e) ?_
+  unfold weight onCut
+  split_ifs <;> push_cast <;> ring
 
 lemma notOnCut (a : ℂ) : (- (c * (c - log a))).arg ≠ Real.pi := by
   intro eq
@@ -71,23 +75,40 @@ lemma notOnCut (a : ℂ) : (- (c * (c - log a))).arg ≠ Real.pi := by
 
 lemma jointCut (ha : a ≠ 0) : (jointValue a).arg = Real.pi ↔ a = 1 := by
   rw [← intersection a ha]
-  unfold jointValue onCut
+  unfold jointValue weight
   split_ifs with h
-  · simp [h]
-  · simp [h,notOnCut]
+  · rw [arg_real_mul _ (by linarith [Real.exp_one_lt_d9] : 0 < 3 - Real.exp 1)]
+    simp [h]
+  · have eq : ((1 - Real.exp 1 : ℝ) : ℂ) * (c * (c - log a)) =
+        ((Real.exp 1 - 1 : ℝ) : ℂ) * (-(c * (c - log a))) := by push_cast; ring
+    rw [eq,arg_real_mul _ (by linarith [Real.exp_one_gt_d9] : 0 < Real.exp 1 - 1)]
+    simp [h,notOnCut]
 
 lemma detectorValue (hw : ρ 1 ≠ 0) :
     eval detector ρ = some (signal (bit (jointValue (ρ 1)))) := by
   have hn := ne_zero_of_im_ne_zero (guard_ne (ρ 1))
   have hi := mulC (show eval negPi ρ = some c from evalNegPi)
     (guard_value (eval_var 1) hw) c_nz hn
-  have hp : onCut (-(ρ 1)) = 1 ∨ onCut (-(ρ 1)) = -1 := by
-    unfold onCut; split_ifs <;> simp
-  have h : eval jointTree ρ = some (jointValue (ρ 1)) :=
-    signedMul (firstValue hw) hi hp (mul_ne_zero cn hn)
-  have he : jointValue (ρ 1) ≠ 0 := by
-    apply mul_ne_zero _ (mul_ne_zero cn hn)
-    rcases hp with he|he <;> simp [he]
+  have hp : (weight (ρ 1) : ℂ) ≠ 0 := by
+    apply ofReal_ne_zero.mpr
+    unfold weight
+    split_ifs <;> linarith [Real.exp_one_lt_d9, Real.exp_one_gt_d9]
+  have safe : exp 1 - log (weight (ρ 1) : ℂ) ≠ 0 := by
+    intro he
+    have hu := exp_log hp
+    rw [← sub_eq_zero.mp he] at hu
+    have hr := congrArg Complex.re hu
+    rw [← ofReal_one,← ofReal_exp,← ofReal_exp,ofReal_re,ofReal_re] at hr
+    unfold weight at hr
+    split_ifs at hr <;> linarith [expBounds.1,Real.exp_one_gt_d9]
+  have h : eval jointTree ρ = some (jointValue (ρ 1)) := by
+    have hh := expQuotient (eval_eml eval_one (firstValue hw) hp) hi safe (mul_ne_zero cn hn)
+    refine eval_congr (eval_E (eval_eml eval_one hh
+      (div_ne_zero (exp_ne_zero _) (mul_ne_zero cn hn)))) ?_
+    rw [exp_sub,exp_log (div_ne_zero (exp_ne_zero _) (mul_ne_zero cn hn)),exp_sub,exp_log hp]
+    unfold jointValue
+    field_simp [exp_ne_zero]
+  have he : jointValue (ρ 1) ≠ 0 := mul_ne_zero hp (mul_ne_zero cn hn)
   have hh := eval_invC h he
   rw [one_div] at hh
   exact cutValue h hh he
@@ -140,7 +161,7 @@ lemma numeratorValue (hz : ρ 0 ≠ 0) (hn : log (ρ 0) ≠ 0) (hw : ρ 1 ≠ 0)
   refine eval_congr (Shift.undoValue eq (Shift.good _)) ?_
   split_ifs <;> ring
 
-theorem base1687 (hz : ρ 0 ≠ 0) (h1 : ρ 0 ≠ 1) (hw : ρ 1 ≠ 0) :
+theorem base1623 (hz : ρ 0 ≠ 0) (h1 : ρ 0 ≠ 1) (hw : ρ 1 ≠ 0) :
     eval result ρ = some (log (ρ 1)/log (ρ 0)) := by
   have hn := log_nz hz h1
   have hu := numeratorValue hz hn hw

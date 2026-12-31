@@ -192,4 +192,36 @@ theorem mean163 : evalX meanTerm ρ = some (num ((ρ 0 + ρ 1)/2)) := by
 
 theorem squares233 : evalX (sumOf (sq x) (sq y)) ρ = some (num ((ρ 0)^2 + (ρ 1)^2)) := by
   simpa only [pow_two,Nems.sq,x,y] using (sum_ok (eval_prodX (evalX_var (a := ρ) 0) (evalX_var 0)) (eval_prodX (evalX_var 1) (evalX_var 1)))
+
+/- Automatically proposed by the subtree search. Only the denominator's
+   inner eml(1,iπ) is replaced. Its principal logarithm correction is exact. -/
+def divisor45 : T := eml (L (eml one rot21)) shortNeg
+def sumShort (s t : T) : T :=
+  E (S divisor45 (eml one (spun (prodX shortNeg s) t)))
+
+lemma divisor45_ok : evalX divisor45 ρ = evalX (eml one ipi45) ρ := by
+  have hn : (Real.pi*I:ℂ) ≠ 0 := mul_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero) I_ne_zero
+  have h : evalX (eml one rot21) ρ = some (num (exp 1 - log (-(Real.pi*I)))) := by
+    rw [evalX_eml evalX_one evalRot, EMLop_num (neg_ne_zero.mpr hn)]
+  rw [divisor45,evalX_eml_L h eval_shortNeg (by norm_num),
+      evalX_eml evalX_one evalIpi, EMLop_num hn, ← mul_neg,
+      log_ofReal_mul Real.pi_pos (neg_ne_zero.mpr I_ne_zero),
+      log_ofReal_mul Real.pi_pos I_ne_zero,log_neg_one,log_neg_I,log_I]
+  ring_nf
+
+lemma sumShort_ok (hs : evalX s ρ = some (num a)) (ht : evalX t ρ = some (num b)) :
+    evalX (sumShort s t) ρ = some (num (a+b)) := by
+  have eq : evalX (sumShort s t) ρ = evalX (sumOf s t) ρ := by
+    unfold sumShort sumOf divX S L E
+    simp only [evalX,divisor45_ok]
+  exact eq.trans (sum_ok hs ht)
+
+theorem sum175 : evalX (sumShort x y) ρ = some (num (ρ 0 + ρ 1)) :=
+  sumShort_ok (evalX_var 0) (evalX_var 1)
+
+theorem squares231 : evalX (sumShort (sq x) (sq y)) ρ = some (num ((ρ 0)^2 + (ρ 1)^2)) := by
+  simpa only [pow_two,Nems.sq,x,y] using
+    (sumShort_ok (eval_prodX (evalX_var (a := ρ) 0) (evalX_var 0))
+      (eval_prodX (evalX_var 1) (evalX_var 1)))
+
 end Nems

@@ -77,11 +77,11 @@ CLAIMS = {
         "oneMinusTerm", "oneMinus41", "Cinf", "z complex", "", "1 - ρ 0"
     ),
     "diff": Claim("diffTerm", "diff131", "Cinf", "z,w complex", "", "ρ 0 - ρ 1"),
-    "sum": Claim("sumOf x y", "sum177", "Cinf", "z,w complex", "", "ρ 0 + ρ 1"),
+    "sum": Claim("sumShort x y", "sum175", "Cinf", "z,w complex", "", "ρ 0 + ρ 1"),
     "mean": Claim("meanTerm", "mean163", "Cinf", "z,w complex", "", "(ρ 0 + ρ 1) / 2"),
     "squares": Claim(
-        "sumOf (sq x) (sq y)",
-        "squares233",
+        "sumShort (sq x) (sq y)",
+        "squares231",
         "Cinf",
         "z,w complex",
         "",
@@ -113,7 +113,7 @@ CLAIMS = {
     ),
     "complex_base": Claim(
         "Change.result",
-        "Change.base1687",
+        "Change.base1623",
         "C",
         "z,w complex, z!=0,1 and w!=0",
         "ρ 0 ≠ 0 → ρ 0 ≠ 1 → ρ 1 ≠ 0 → ",
