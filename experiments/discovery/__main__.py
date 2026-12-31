@@ -223,6 +223,8 @@ def run(db, goals, args, workdir):
     try:
         i = 0
         while args.forever or i < args.rounds:
+            if end is not None and time.monotonic() >= end:
+                break
             i += 1
             ordered = sorted(goals, key=db.visits)
             print(f"Pass {i}: {len(ordered)} targets", flush=True)
