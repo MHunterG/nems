@@ -5,6 +5,7 @@ on:
     paths:
       - "formal/**"
       - "experiments/bounds/**"
+      - "experiments/pi/**"
       - "tests/test_lean.py"
       - "Makefile"
       - ".github/workflows/lean.yml"
@@ -13,6 +14,7 @@ on:
     paths:
       - "formal/**"
       - "experiments/bounds/**"
+      - "experiments/pi/**"
       - "tests/test_lean.py"
       - "Makefile"
       - ".github/workflows/lean.yml"
@@ -45,6 +47,6 @@ jobs:
           path: |
             formal/.elan
             formal/.lake/packages
-          key: lean-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('formal/lean-toolchain', 'formal/lean-env.sh', 'formal/lakefile.toml', 'formal/lake-manifest.json', 'formal/Reference.lean') }}
+          key: lean-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('formal/lean-toolchain', 'formal/lean-env.sh', 'formal/lakefile.toml', 'formal/lake-manifest.json', 'formal/Reference.lean', 'formal/NemsPiReal.lean') }}
       - name: Check the Lean proofs and replay them in Nanoda
         run: make lean-full

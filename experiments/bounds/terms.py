@@ -265,6 +265,29 @@ class Witness:
         return len(self.rpn)
 
 
+def pi_witnesses(extended=False):
+    """Table 10. The shared shift h = 2e - i*pi is built from -exp(-e)."""
+    sem, suffix = ("Cinf", "_ext") if extended else ("C", "")
+    c = ROT if extended else MINUS_I_PI
+    e = X(ONE)
+    gap = F(e, e)  # exp(e) - 1
+    ratio_log = N(X(F(ONE, gap))) if extended else D(L(L(gap)), e)
+    h = F(ONE, F(ratio_log, e))
+    angle = log_half(h)  # exp(angle) = h/2
+    ln_pi = D(ONE, F(angle, c))
+    pi = X(ln_pi)
+    minus_pi = X(D(angle, F(ONE, c)))
+    return [
+        Witness(name + suffix, 10, sem, "const", old, word)
+        for name, old, word in [
+            ("pi", 91 if extended else 97, pi),
+            ("minus_pi", 91 if extended else 97, minus_pi),
+            ("ln_pi", 89 if extended else 95, ln_pi),
+            ("exp_pi", 93 if extended else 99, X(pi)),
+        ]
+    ]
+
+
 def witnesses():
     x, y = "x", "y"
     sx, sy = mul(x, x), mul(y, y)
@@ -306,6 +329,8 @@ def witnesses():
             None,
             complex_base(x, y),
         ),
+        *pi_witnesses(),
+        *pi_witnesses(extended=True),
     ]
 
 

@@ -17,12 +17,12 @@ esac
 
 # Download only the transitive closure of the Mathlib imports, once per lock.
 # On subsequent builds Lake validates dependencies and reuses compiled modules.
-key=$(cat lean-toolchain lake-manifest.json lakefile.toml Reference.lean | python3 -c \
+key=$(cat lean-toolchain lake-manifest.json lakefile.toml Reference.lean NemsPiReal.lean | python3 -c \
     'import hashlib,sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())')
 stamp=".lake/packages/mathlib/.lake/build/nems-$key"
 if [ ! -f "$stamp" ]; then
     echo "Preparing Mathlib for the pinned project"
-    MATHLIB_NO_CACHE_ON_UPDATE=1 lake exe cache get $(awk '/^import Mathlib\./ {print $2}' Reference.lean)
+    MATHLIB_NO_CACHE_ON_UPDATE=1 lake exe cache get $(awk '/^import Mathlib\./ {print $2}' Reference.lean NemsPiReal.lean)
     touch "$stamp"
 fi
 

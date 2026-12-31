@@ -1,4 +1,4 @@
-"""Recheck the dependency closure of precisely the thirty claims with Nanoda."""
+"""Recheck the dependency closure of the audited declarations with Nanoda."""
 
 import subprocess
 import tempfile

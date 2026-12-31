@@ -50,6 +50,11 @@ def evaluate(tree, env, real):
 
 
 def cases(name):
+    if name in ('pi', 'minus_pi', 'ln_pi', 'exp_pi'):
+        p = arb.pi()
+        target = {'pi': p, 'minus_pi': -p, 'ln_pi': p.log(), 'exp_pi': p.exp()}
+        yield acb(0), acb(0), acb(target[name])
+        return
     p = [arb(2)**k for k in (-24,-8,-2,-1,0,1,2,3)]
     p += [arb(1)+s*arb(2)**(-30) for s in (-1,1)]
     r = p + [-x for x in p] + [arb(0)]
@@ -88,8 +93,7 @@ def main():
     out={}
     with (HERE.parent/'experiments/bounds/witnesses.tsv').open() as f:
         for item in csv.DictReader(f, delimiter='\t'):
-            # This independent audit covers the six strict rows of the first
-            # draft. The later exact-axis switch is discontinuous at x=0.
+            # The exact-axis switch in the three omitted rows is discontinuous.
             if item['name'] in ('root_at_zero','power_at_zero','complex_base') or item['sem'] not in ('R','C'):
                 continue
             tree = read_tree(item['rpn'])

@@ -14,7 +14,19 @@ class CertificateTests(unittest.TestCase):
 
     def test_artifacts_match_the_python_generator(self):
         audit.sync()
-        self.assertEqual(len(set(audit.declarations())), 2 * len(audit.CLAIMS))
+        self.assertEqual(
+            len(set(audit.declarations())),
+            2 * len(audit.CLAIMS) + len(audit.CONDITIONAL),
+        )
+
+    def test_constant_cannot_contain_a_variable(self):
+        word = next(
+            line.split("\t")[-1]
+            for line in self.table.splitlines()
+            if line.startswith("pi\t")
+        )
+        with self.assertRaisesRegex(ValueError, "alphabet"):
+            audit.checks(self.table.replace(word, word.replace("1", "x", 1)))
 
     def test_same_length_rpn_changes_the_certificate(self):
         # A nontrivial relabeling preserves both the grammar and node count.

@@ -16,6 +16,15 @@ SEM4_SHA = "287fd389990a91c1fcae88246f81c2bb681eb64f642b7b461725f550243648d2"
 
 
 def points(name):
+    const = name.removesuffix("_ext")
+    if const in ("pi", "minus_pi", "ln_pi", "exp_pi"):
+        target = {
+            "pi": +mp.pi,
+            "minus_pi": -mp.pi,
+            "ln_pi": mp.log(mp.pi),
+            "exp_pi": mp.exp(mp.pi),
+        }[const]
+        return [(None, None, target)]
     positive = [
         mp.mpf(v)
         for v in ["0.000001", "0.0625", "0.5", "0.99999", "1", "1.00001", "2", "4"]

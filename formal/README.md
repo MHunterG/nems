@@ -1,6 +1,6 @@
 # Formal certificates for the EML trees
 
-The 19 rows in [witnesses.tsv](../experiments/bounds/witnesses.tsv) use 18 different trees. The pair of 81-node real square roots shares its postfix string and has two separate domain proofs. Theorems in this directory certify explicit upper bounds. They make no assertion about shortest lengths, attribution or priority.
+The 27 rows in [witnesses.tsv](../experiments/bounds/witnesses.tsv) use 26 different trees. The pair of 81-node real square roots shares its postfix string and has two separate domain proofs. These identities certify explicit upper bounds. The two additional exclusions for real π take the Schanuel bound as a hypothesis. The complex identities are independent of this hypothesis. No claim is made about shortest lengths or priority.
 
 ## From the repository root
 
@@ -28,9 +28,9 @@ Use Python 3.10+, Make, Git, curl and tar. On macOS and Linux (arm64 or x86-64) 
 
 The reference was assembled from [VA00/SymbolicRegressionPackage revision c3d890ee](https://github.com/VA00/SymbolicRegressionPackage/tree/c3d890ee844146b48bf951261ac5a3fc8a51bfae/EML_toolkit). The MIT license notice is in [THIRD_PARTY_LICENSES](../THIRD_PARTY_LICENSES). The vendored [Reference.lean](Reference.lean) keeps the upstream definitions and proofs in selected namespace blocks. [prepare.py](prepare.py) replaces umbrella imports with an explicit Mathlib import list and truncates three files at named section boundaries. To upgrade deliberately, update the revision and hashes, review the upstream changes and run `cd formal && python3 prepare.py --write`. Normal builds never follow the upstream branch.
 
-Each row has two exported claims. The first covers the target identity with its domain assumptions. The second proves the exact expanded size. For small trees the kernel checks the literal postfix string. For trees longer than 450 tokens it checks structural equality with the full ordered syntax tree parsed from the word. This avoids quadratic memory use from normalization of repeated string appends. The live audit permits only propositional extensionality, classical choice and quotient soundness. Archived [axiom reports](axioms.txt) and [Nanoda results](nanoda.txt) document the current 19-row release and are never used as proof inputs.
+Each row has two exported claims. The first covers the target identity with its domain assumptions. The second proves the exact expanded size. For small trees the kernel checks the literal postfix string. For trees longer than 450 tokens it checks structural equality with the full ordered syntax tree parsed from the word. This avoids quadratic memory use from normalization of repeated string appends. The live audit permits only propositional extensionality, classical choice and quotient soundness. Archived [axiom reports](axioms.txt) and [Nanoda results](nanoda.txt) document the 27 identities and two conditional theorems and are never used as proof inputs.
 
-[recheck.py](recheck.py) sends the named Lean declarations and their dependencies to [Nanoda](https://github.com/ammkrn/nanoda_lib) via a temporary export. The full command needs a toolchain with leanexport and nanoda_bin. An additional interval check is available via `python3 -m pip install python-flint==0.9.0` and `python3 formal/balls.py`. See [intervals.json](intervals.json) for the recorded 854 tests on the six original strict-mode rows. In complex arithmetic the interval check cancels exp(L(t)) only after establishing that t excludes zero.
+[recheck.py](recheck.py) sends the named Lean declarations and their dependencies to [Nanoda](https://github.com/ammkrn/nanoda_lib) via a temporary export. The full command needs a toolchain with leanexport and nanoda_bin. An additional interval check is available via `python3 -m pip install python-flint==0.9.0` and `python3 formal/balls.py`. See [intervals.json](intervals.json) for the recorded 858 tests on the six original strict-mode rows and four strict complex constants. In complex arithmetic the interval check cancels exp(L(t)) only after establishing that t excludes zero.
 
 ## Map of the development
 
@@ -40,6 +40,8 @@ Each row has two exported claims. The first covers the target identity with its 
 - [NemsZero.lean](NemsZero.lean) proves the zero indicator and strict complex square root and power on real inputs including zero.
 - [NemsExtended.lean](NemsExtended.lean) proves the extended real power using max and a nonnegative correction.
 - [NemsBase.lean](NemsBase.lean) proves strict complex change of base, including w=1. See [derivation](../experiments/bounds/ZERO.md).
+- [NemsPi.lean](NemsPi.lean) proves eight [Table 10 improvements](../experiments/pi/README.md) using the shift 2e − iπ.
+- [NemsPiReal.lean](NemsPiReal.lean) proves that the Schanuel bound implies the exclusion of π from closed strict and extended real terms. It does not import a proof of the bound.
 - [Nems.lean](Nems.lean) checks each submitted term and its expanded length by kernel reduction. Regenerate it from the repository root with `make lean-sync`.
 
 The mathematical results depend on the precise definitions in the reference layer. Review the correspondence between these semantics and the intended domains before drawing conclusions. Machine checking does not substitute for external scientific review.

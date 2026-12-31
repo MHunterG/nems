@@ -16,11 +16,30 @@ plateaus, and why. It is a research log as much as a tool — see
 
 ## Headline results
 
+[Exact EML trees for π](experiments/pi/README.md) use 93 nodes in strict
+complex arithmetic and 89 with formal infinities. Together with −π, ln π
+and exp π they improve eight upper bounds in Table 10. The two exclusions
+for real π take Schanuel's bound as an explicit hypothesis in this build.
+
 [Zero-inclusive witnesses and complex change of base](experiments/bounds/ZERO.md)
 give a 3,355-node strict complex tree for Log(w)/Log(z) on z ≠ 0,1 and w ≠ 0.
 The real-input square root and power including zero take 489 and 715
 nodes in strict complex arithmetic. The extended-real power takes 5,739.
-The [Lean certificates](formal/README.md) cover all 19 benchmark rows.
+
+[The first 15 results](experiments/bounds/README.md) cover division,
+real powers, roots and other operations in Tables 11–12. Across all
+[27 rows](experiments/bounds/witnesses.tsv) we obtained 26 shorter upper
+bounds and one existence result. The [Lean certificates](formal/README.md)
+check the identities, domains and expanded lengths. Run `make lean-full`
+to replay the proofs with Nanoda.
+
+The [search experiments](experiments/dense_k/V82.md) now support two inputs
+and test expression lengths through K=45.
+
+The separate [v8.1 CPU experiment](experiments/dense_k/README.md) recovered
+391/391 unary Dense-K targets from eight samples each, matching the reference
+on 1,456 points in complex128. This is a numerical benchmark for model-free
+search. The table below describes the earlier trained policies.
 
 | K regime | targets | status | how |
 |---|---|---|---|
