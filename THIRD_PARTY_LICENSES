@@ -1,6 +1,12 @@
 Third-party code included in this repository
 =============================================
 
+experiments/discovery/_sem4.py
+------------------------------
+Verbatim EML evaluator from VA00/SymbolicRegressionPackage at revision
+c3d890ee844146b48bf951261ac5a3fc8a51bfae, EML_toolkit/EML_RPN_complexity/sem4.py.
+The MIT notice below applies.
+
 formal/Reference.lean
 ---------------------
 Selected definitions and proof blocks from VA00/SymbolicRegressionPackage
