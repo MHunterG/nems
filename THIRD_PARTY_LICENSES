@@ -1,6 +1,13 @@
 Third-party code included in this repository
 =============================================
 
+formal/Reference.lean
+---------------------
+Selected definitions and proof blocks from VA00/SymbolicRegressionPackage
+at c3d890ee844146b48bf951261ac5a3fc8a51bfae, EML_toolkit/EML_lean_proofs
+and EML_toolkit/EML_RPN_complexity/TableChecks.lean. See formal/prepare.py
+for file hashes and extraction boundaries. The MIT notice below applies.
+
 eml/_compiler_vendored.py
 -------------------------
 Vendored verbatim from VA00/SymbolicRegressionPackage

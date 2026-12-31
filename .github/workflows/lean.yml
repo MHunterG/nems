@@ -1,0 +1,50 @@
+name: Lean certificates
+
+on:
+  pull_request:
+    paths:
+      - "formal/**"
+      - "experiments/bounds/**"
+      - "tests/test_lean.py"
+      - "Makefile"
+      - ".github/workflows/lean.yml"
+  push:
+    branches: [main]
+    paths:
+      - "formal/**"
+      - "experiments/bounds/**"
+      - "tests/test_lean.py"
+      - "Makefile"
+      - ".github/workflows/lean.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lean-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the generator and audit tests
+        run: |
+          make lean-check
+          python3 -m unittest tests.test_lean
+      - name: Check the pinned reference against VA00
+        run: make lean-upstream
+      - name: Cache pinned Lean and Mathlib dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            formal/.elan
+            formal/.lake/packages
+          key: lean-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('formal/lean-toolchain', 'formal/lean-env.sh', 'formal/lakefile.toml', 'formal/lake-manifest.json', 'formal/Reference.lean') }}
+      - name: Check the Lean proofs and replay them in Nanoda
+        run: make lean-full

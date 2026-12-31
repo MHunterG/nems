@@ -72,6 +72,14 @@ nems/
 | `mcts.py`, `mcts_batched.py`, `alphazero_loop_fast.py` | AlphaZero pipeline (parked) |
 | `refine.py`, `sqrt2_opus.py`, `prompt_inspect.py` | LLM-policy field tests (encoding-ceiling study) |
 
+## Verify EML formulas with Lean
+
+Run `make lean` from the repository root to check the [formal proofs](formal/README.md),
+their domain assumptions, node counts and [postfix words](experiments/bounds/witnesses.tsv).
+The first run sets up Lean 4.35 and Mathlib locally on macOS or Linux.
+`make lean-full` adds independent verification with Nanoda.
+`make lean-check` checks the generated files using Python alone.
+
 ## Quickstart
 
 ```bash

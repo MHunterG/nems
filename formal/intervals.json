@@ -1,0 +1,13 @@
+{
+  "precision_bits": 768,
+  "max_scaled_error": "< 2^-300",
+  "cases": {
+    "sqrt": 10,
+    "inv": 20,
+    "divide": 420,
+    "logbase": 90,
+    "power": 210,
+    "log": 104
+  },
+  "total": 854
+}
