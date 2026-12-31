@@ -147,13 +147,117 @@ def rotate(z, w, op):
     return div(sub(a, b), {"diff": ROT, "sum": I_PI, "mean": TWO_I_PI}[op])
 
 
+# Boundary-inclusive witnesses. C here is STRICT complex arithmetic.
+# The strict +i*pi term uses the same winding as TWO_I_PI.
+I_PI_STRICT = "11111E1E1EEEE11111111E1E1EEEE1E1E1EEE1EE11E1EEE"
+
+
+def exponent_arg(word):
+    """Expose the input of an existing exp so its final node can be fused."""
+    if not word.endswith("1E"):
+        raise ValueError("expected an exponential")
+    return word[:-2]
+
+
+def zero_flag(x):
+    """1 at zero and 0 on the positive real axis, with no infinities."""
+
+    def scale(c):
+        return X(D(L(L(c)), x))
+
+    u = scale(I_PI_STRICT)
+    sign_half = div(L(X(u)), scale(TWO_I_PI))
+    return D(exponent_arg(div(ONE, TWO)), sign_half)
+
+
+def guarded(x):
+    delta = zero_flag(x)
+    return delta, plus_log(x, X(delta))
+
+
+def closed_root(x):
+    delta, z = guarded(x)
+    c = MINUS_I_PI
+    u = F(L(c), z)
+    argument = D(exponent_arg(div(c, TWO)), div(u, TWO))
+    return D(argument, delta)
+
+
+def closed_power(x, y):
+    delta, z = guarded(x)
+    c = MINUS_I_PI
+    u = F(L(c), z)
+    v = D(L(c), y)
+    # u*v - c*(u-y) = y*ln(z). Every factor has nonzero imaginary part.
+    argument = D(exponent_arg(mul(u, v)), mul(c, D(L(u), y)))
+    return D(argument, delta)
+
+
+def extended_power(x, y):
+    """Rinf only. r=max(x,y)>0 and m=r-y>=0 on the requested domain."""
+    magnitude = real_root(square(D(L(x), y)))
+    twice_max = plus_log(x, X(plus_log(y, X(magnitude))))
+    log_r = log_half(twice_max)
+    r = X(log_r)
+    m = D(log_r, y)
+
+    def reciprocal_nonnegative(t):
+        return X(N(t))
+
+    def scaled(t, b):
+        return F(L(L(F(t, t))), reciprocal_nonnegative(b))
+
+    # exp(scaled(r,m)) - m*exp(r) = -m*ln(r), including m=0.
+    correction = D(scaled(r, m), X(F(log_r, reciprocal_nonnegative(m))))
+    return X(D(plus_log(x, r), D(scaled(x, r), correction)))
+
+
+NEG_TWO = "1111111EEE1EE11EEE1EE11E1EE"
+
+
+def strict_inverse(t):
+    # TableChecks.invC, from the author's finite-complex reciprocal.
+    shift = F(ONE, F(ONE, X(X(X(ONE)))))
+    return X(D(L(F(L(shift), t)), shift))
+
+
+def shield(t):
+    # The imaginary part of -i*pi - Log(t) is strictly negative.
+    return F(L(MINUS_I_PI), t)
+
+
+def ray(t):
+    """+1 on the negative real ray and -1 elsewhere (t is nonzero)."""
+    return X(sub(div(shield(t), TWO), div(shield(strict_inverse(t)), NEG_TWO)))
+
+
+def sign_at_one(w):
+    positive_ray = ray(mul(MINUS_ONE, w))
+    unit_circle = ray(mul(MINUS_I_PI, shield(w)))
+    return ray(sub(positive_ray, sub(ONE, unit_circle)))
+
+
+def complex_base(z, w):
+    """Log(w)/Log(z) in strict C. z != 0,1 and w != 0, including w=1."""
+    sign = sign_at_one(w)
+    delta = D(exponent_arg(div(ONE, TWO)), div(sign, TWO))
+    half = div(principal_log(z), TWO)
+    quarter = div(half, TWO)
+    piece = sub(quarter, mul(sign, quarter))
+    offset = sub(div(MINUS_I_PI, NEG_TWO), piece)
+    numerator = sub(div(shield(w), NEG_TWO), offset)
+    # Both arguments are now nonzero. The shifted quotient avoids any
+    # exceptional nonzero denominator, even when half = exp(e).
+    return D(sub(shield(half), shield(numerator)), delta)
+
+
 @dataclass(frozen=True)
 class Witness:
     name: str
     table: int
     sem: str
     domain: str
-    previous: int
+    previous: int | None
     rpn: str
 
     @property
@@ -189,6 +293,19 @@ def witnesses():
         Witness("sum", 12, "Cinf", "z,w complex", 199, rotate(x, y, "sum")),
         Witness("mean", 12, "Cinf", "z,w complex", 179, rotate(x, y, "mean")),
         Witness("squares", 12, "Cinf", "z,w complex", 263, rotate(sx, sy, "sum")),
+        Witness("root_at_zero", 11, "C", "x>=0", 556645, closed_root(x)),
+        Witness("power_at_zero", 11, "C", "x>0 or x=0<y", 1396101, closed_power(x, y)),
+        Witness(
+            "power_at_zero_ext", 11, "Rinf", "x>0 or x=0<y", 85903, extended_power(x, y)
+        ),
+        Witness(
+            "complex_base",
+            12,
+            "C",
+            "z,w complex, z!=0,1 and w!=0",
+            None,
+            complex_base(x, y),
+        ),
     ]
 
 
@@ -197,7 +314,16 @@ def export(out):
     w.writerow(["name", "table", "sem", "domain", "previous", "K", "saved", "rpn"])
     for r in witnesses():
         w.writerow(
-            [r.name, r.table, r.sem, r.domain, r.previous, r.k, r.previous - r.k, r.rpn]
+            [
+                r.name,
+                r.table,
+                r.sem,
+                r.domain,
+                r.previous if r.previous is not None else "open",
+                r.k,
+                r.previous - r.k if r.previous is not None else "",
+                r.rpn,
+            ]
         )
 
 

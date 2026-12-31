@@ -90,7 +90,7 @@ private lemma shiftSmall (hc : eval (shift : T) ρ = some a) : a.re < 1/3 := by
     linarith [TableChecks.expBounds.1,Real.exp_one_lt_d9]
   linarith
 
-private lemma turnBounds (hc : eval (shift : T) ρ = some a) (hi : a.im = -Real.pi) :
+lemma turnBounds (hc : eval (shift : T) ρ = some a) (hi : a.im = -Real.pi) :
     let u := exp (exp 1) / a
     Real.pi < u.im ∧ u.im < 2*Real.pi ∧ u.re < 1 := by
   dsimp only

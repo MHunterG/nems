@@ -16,6 +16,12 @@ plateaus, and why. It is a research log as much as a tool — see
 
 ## Headline results
 
+[Zero-inclusive witnesses and complex change of base](experiments/bounds/ZERO.md)
+give a 3,355-node strict complex tree for Log(w)/Log(z) on z ≠ 0,1 and w ≠ 0.
+The real-input square root and power including zero take 489 and 715
+nodes in strict complex arithmetic. The extended-real power takes 5,739.
+The [Lean certificates](formal/README.md) cover all 19 benchmark rows.
+
 | K regime | targets | status | how |
 |---|---|---|---|
 | K ≤ 11 | e, exp, ln, 0, Sub, x−1, … | ✅ solved | distilled transformer breaks the LLM "encoding ceiling" |

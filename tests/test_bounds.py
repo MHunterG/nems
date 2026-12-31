@@ -40,7 +40,9 @@ def interpret(word, sem, x, y):
 def test_witness(term):
     tree = from_rpn_str(term.rpn)
     assert set(term.rpn) <= set("1xyE")
-    assert size(tree) == term.k < term.previous
+    assert size(tree) == term.k
+    if term.previous is not None:
+        assert term.k < term.previous
     assert to_rpn_str(tree) == term.rpn
     with mp.workdps(160):
         tests = points(term.name)
@@ -57,4 +59,24 @@ def test_published_rpn_matches_generator():
 
     stream = io.StringIO()
     terms.export(stream)
-    assert stream.getvalue() == Path(terms.__file__).with_name("witnesses.tsv").read_text()
+    assert (
+        stream.getvalue() == Path(terms.__file__).with_name("witnesses.tsv").read_text()
+    )
+
+
+@pytest.mark.parametrize("w", [1, -1, 0.125, 1j, -1j, 1.25, 2 + 3j])
+def test_one_detector(w):
+    from experiments.bounds.terms import sign_at_one
+
+    with mp.workdps(160):
+        result = interpret(sign_at_one("y"), "C", None, mp.mpc(w))
+        assert abs(result - (-1 if w == 1 else 1)) < mp.mpf("1e-75")
+
+
+@pytest.mark.parametrize("x", [0, 0.000001, 0.5, 1, 2])
+def test_zero_detector(x):
+    from experiments.bounds.terms import zero_flag
+
+    with mp.workdps(160):
+        result = interpret(zero_flag("x"), "C", mp.mpf(x), None)
+        assert abs(result - int(x == 0)) < mp.mpf("1e-75")

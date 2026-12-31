@@ -9,4 +9,4 @@ rev = "v4.35.0"
 
 [[lean_lib]]
 name = "Nems"
-roots = ["Reference", "NemsReal", "NemsComplex", "NemsRotate", "Nems"]
+roots = ["Reference", "NemsReal", "NemsComplex", "NemsRotate", "NemsZero", "NemsExtended", "NemsBase", "Nems"]

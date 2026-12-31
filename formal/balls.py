@@ -88,7 +88,9 @@ def main():
     out={}
     with (HERE.parent/'experiments/bounds/witnesses.tsv').open() as f:
         for item in csv.DictReader(f, delimiter='\t'):
-            if item['sem'] not in ('R','C'):
+            # This independent audit covers the six strict rows of the first
+            # draft. The later exact-axis switch is discontinuous at x=0.
+            if item['name'] in ('root_at_zero','power_at_zero','complex_base') or item['sem'] not in ('R','C'):
                 continue
             tree = read_tree(item['rpn'])
             name = item['name']

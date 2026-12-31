@@ -37,6 +37,48 @@ def points(name):
         mp.mpc(-2, 9),
         mp.mpc(-1, 39),
     ]
+    if name == "complex_base":
+        # Centre of the switch, the unit circle, both sides of the cut,
+        # and a base with Log(z)/2 = exp(e) that breaks an unshifted quotient.
+        eps = mp.mpf("1e-16")
+        bases = [
+            mp.mpf(2),
+            mp.mpf(-1),
+            mp.j,
+            mp.mpc(2, -3),
+            1 + eps,
+            mp.exp(2 * mp.exp(mp.e)),
+            mp.mpc(-1, -eps),
+        ]
+        arguments = [
+            mp.mpf(1),
+            mp.mpf(-1),
+            mp.mpf(2),
+            mp.mpf("0.5"),
+            mp.j,
+            -mp.j,
+            mp.mpc(3, 4) / 5,
+            mp.mpc(-1, eps),
+            mp.mpc(-1, -eps),
+            1 + eps,
+            1 - eps,
+            1 + mp.j * eps,
+            mp.mpc(2, 3),
+        ]
+        return [
+            (z, w, mp.log(w) / mp.log(z))
+            for z, w in itertools.product(bases, arguments)
+        ]
+    if name in ("root_at_zero", "power_at_zero", "power_at_zero_ext"):
+        # Include exact zero, both sides of 1, equal inputs and negative powers.
+        xs = [mp.mpf(v) for v in ("0", "1e-12", ".25", ".5", "1", "2", "4")]
+        xs += [1 + sign * mp.mpf("1e-16") for sign in (-1, 1)]
+        if name == "root_at_zero":
+            return [(x, None, mp.sqrt(x)) for x in xs]
+        ys = [mp.mpf(v) for v in ("-2", "-.25", "0", "1e-6", ".5", "1", "2", "4")]
+        return [
+            (x, y, x**y) for x in xs for y in dict.fromkeys([*ys, x]) if x > 0 or y > 0
+        ]
     if name in ("sqrt", "sqrt_zero", "sqrt_positive"):
         return [
             (x, None, mp.sqrt(x))
@@ -83,7 +125,7 @@ def verify(value, term, dps):
         retries = 0
         for x, y, t in cases:
             got = value(term.rpn, sem=term.sem, x=x, y=y, dps=dps)
-            if got is None and term.sem == "R":
+            if got is None and term.sem in ("R", "Rinf"):
                 # sem4 stops above |Re a|=1e5 even if the mathematical exp
                 # is finite. Repeat only those cases, logging every retry.
                 previous = value.__globals__["AMAX"]

@@ -58,3 +58,9 @@ class CertificateTests(unittest.TestCase):
             ):
                 audit.sync()
             self.assertEqual(path.read_text(encoding="utf-8"), "stale")
+
+    def test_long_tree_parsing(self):
+        self.assertEqual(audit.tree_literal("xyE"), "(EML.Term.eml x y)")
+        for w in ["E", "xE", "xx", ""]:
+            with self.assertRaises(ValueError):
+                audit.tree_literal(w)
